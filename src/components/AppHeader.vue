@@ -1,10 +1,10 @@
 <template>
   <header class="app-header">
-    <!-- Brand & Navigation -->
+    <!-- Top Row: Start (Brand + Nav) & End (Controls) -->
     <div class="header-start">
-      <button type="button" class="brand-btn" @click="$emit('navigate', 'dashboard')">
+      <button type="button" class="brand-btn" :title="t('dashboard')" @click="$emit('navigate', 'dashboard')">
         <span class="brand-logo">
-          <GitFork :size="20" />
+          <GitFork :size="18" />
         </span>
         <span class="brand-text">
           <span class="brand-name">{{ t('appName') }}</span>
@@ -14,21 +14,24 @@
       <nav class="nav-tabs" aria-label="Main navigation">
         <button
           type="button"
-          class="nav-tab"
+          class="nav-tab nav-dashboard"
           :class="{ active: currentView === 'dashboard' }"
+          :title="t('dashboard')"
           @click="$emit('navigate', 'dashboard')"
         >
-          <LayoutGrid :size="16" />
-          <span>{{ t('dashboard') }}</span>
+          <LayoutGrid :size="16" class="tab-icon" />
+          <span class="tab-label">{{ t('dashboard') }}</span>
         </button>
+
         <button
           v-if="activeTree"
           type="button"
-          class="nav-tab"
+          class="nav-tab nav-tree"
           :class="{ active: currentView === 'workspace' }"
+          :title="activeTree.title"
           @click="$emit('navigate', 'workspace')"
         >
-          <Network :size="16" />
+          <Network :size="16" class="tab-icon" />
           <span class="tree-tab-title" :class="{ 'urdu-text': hasUrduScript(activeTree.title) }">
             {{ activeTree.title }}
           </span>
@@ -36,7 +39,7 @@
       </nav>
     </div>
 
-    <!-- Search Bar (only in Workspace with people) -->
+    <!-- Search Bar (middle on desktop, clean full-width row 2 on mobile) -->
     <div v-if="currentView === 'workspace' && activePeople.length > 0" class="header-search">
       <div class="search-box">
         <Search :size="16" class="search-icon" />
@@ -82,30 +85,30 @@
       </div>
     </div>
 
-    <!-- Right Controls: Role/Auth, DB Status, Language Switch & Settings -->
+    <!-- Right Controls: Admin Status (only when logged in), Language & Settings -->
     <div class="header-end">
-      <span
-        class="db-status-pill latin-num"
-        :class="'db-' + state.dbStatus"
-        :title="`MongoDB (${state.dbName}): ${state.dbStatus}`"
-      >
-        <span class="db-dot"></span>
-        <span class="db-label">{{ state.dbName }}</span>
-      </span>
-
       <template v-if="isAdmin">
-        <span class="role-pill role-admin">
+        <span
+          class="db-status-pill latin-num hide-sm"
+          :class="'db-' + state.dbStatus"
+          :title="`MongoDB (${state.dbName}): ${state.dbStatus}`"
+        >
+          <span class="db-dot"></span>
+          <span>{{ state.dbName }}</span>
+        </span>
+        <span class="role-pill role-admin hide-sm">
           <ShieldCheck :size="14" />
           <span>{{ t('adminBadge') }}</span>
         </span>
         <button
           type="button"
-          class="btn btn-secondary btn-sm"
+          class="btn btn-secondary btn-sm icon-only-sm"
           :title="t('adminLogout')"
+          :aria-label="t('adminLogout')"
           @click="logoutAdmin"
         >
           <LogOut :size="15" />
-          <span class="hide-xs">{{ t('adminLogout') }}</span>
+          <span class="hide-sm">{{ t('adminLogout') }}</span>
         </button>
       </template>
 
@@ -115,13 +118,13 @@
         :title="t('language')"
         @click="toggleLanguage"
       >
-        <Languages :size="16" />
+        <Languages :size="15" />
         <span>{{ t('switchLang') }}</span>
       </button>
 
       <button
         type="button"
-        class="btn btn-ghost btn-icon"
+        class="btn btn-ghost btn-icon settings-btn"
         :title="t('settings')"
         :aria-label="t('settings')"
         @click="$emit('open-settings')"
@@ -182,7 +185,7 @@ function onBlurSearch() {
 
 <style scoped>
 .app-header {
-  min-height: 62px;
+  min-height: 60px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-light);
   padding: 8px 16px;
@@ -198,18 +201,20 @@ function onBlurSearch() {
 .header-start {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .brand-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   border: none;
   background: transparent;
   cursor: pointer;
-  padding: 4px;
+  padding: 2px;
   color: var(--text-primary);
   flex-shrink: 0;
 }
@@ -223,15 +228,17 @@ function onBlurSearch() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .brand-name {
   font-weight: 700;
   font-size: 1.05rem;
+  white-space: nowrap;
 }
 
 [dir='rtl'] .brand-name {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
 }
 
 .nav-tabs {
@@ -239,27 +246,42 @@ function onBlurSearch() {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .nav-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 9px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
-  max-width: 240px;
-  transition: all 0.15s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 [dir='rtl'] .nav-tab {
-  font-size: 1.02rem;
-  padding: 3px 12px;
+  font-size: 1rem;
+  padding: 0 12px;
+}
+
+.nav-tree {
+  min-width: 0;
+  flex-shrink: 1;
+  max-width: 240px;
+  overflow: hidden;
+}
+
+.tab-icon {
+  flex-shrink: 0;
 }
 
 .nav-tab:hover {
@@ -277,13 +299,19 @@ function onBlurSearch() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  display: block;
+  min-width: 0;
+}
+
+.tree-tab-title.urdu-text {
+  line-height: 1.75;
 }
 
 /* Search */
 .header-search {
   position: relative;
-  flex: 1;
-  max-width: 340px;
+  flex: 0 1 300px;
+  min-width: 180px;
 }
 
 .search-box {
@@ -294,14 +322,15 @@ function onBlurSearch() {
 
 .search-icon {
   position: absolute;
-  inset-inline-start: 11px;
+  inset-inline-start: 12px;
   color: var(--text-muted);
   pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 7px 34px;
+  height: 38px;
+  padding: 0 34px;
   border-radius: 999px;
   border: 1px solid var(--border-medium);
   background: var(--bg-subtle);
@@ -310,8 +339,7 @@ function onBlurSearch() {
 }
 
 [dir='rtl'] .search-input {
-  padding: 4px 34px;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
 }
 
 .search-input:focus {
@@ -390,6 +418,7 @@ function onBlurSearch() {
   font-weight: 600;
 }
 
+/* Right Controls */
 .header-end {
   display: flex;
   align-items: center;
@@ -446,80 +475,89 @@ function onBlurSearch() {
   border: 1px solid #a7f3d0;
 }
 
-.role-viewer {
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-light);
+.lang-btn {
+  height: 36px;
 }
 
-@media (max-width: 768px) {
-  .hide-xs {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
+/* Tablet */
+@media (max-width: 960px) {
   .brand-text {
     display: none;
   }
 
-  .tree-tab-title {
-    max-width: 130px;
+  .header-search {
+    flex: 0 1 220px;
+    min-width: 150px;
   }
 }
 
-@media (max-width: 640px) {
+/* Mobile */
+@media (max-width: 680px) {
   .app-header {
-    padding: 8px 10px;
+    padding: 8px 12px;
     gap: 8px;
     flex-wrap: wrap;
   }
 
   .header-start {
     gap: 6px;
-    flex: 1;
-    min-width: 0;
   }
 
   .brand-logo {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
 
-  .nav-tab {
-    padding: 5px 9px;
-    font-size: 0.84rem;
-    max-width: 120px;
+  .nav-dashboard {
+    padding: 0 9px;
   }
 
-  .tree-tab-title {
-    max-width: 82px;
+  .nav-dashboard .tab-label {
+    display: none;
+  }
+
+  .nav-tree {
+    padding: 0 10px;
+    max-width: none;
+    flex: 0 1 auto;
   }
 
   .header-search {
     order: 3;
     flex: 1 0 100%;
+    min-width: 0;
     max-width: 100%;
   }
 
   .search-input {
     font-size: 16px;
+    height: 40px;
   }
 
   .header-end {
-    gap: 5px;
+    gap: 6px;
   }
 
-  .db-label {
+  .hide-sm {
     display: none;
   }
 
-  .db-status-pill {
-    padding: 5px;
+  .icon-only-sm {
+    padding: 0;
+    width: 36px;
+    height: 36px;
   }
 
-  .hide-xs {
-    display: none;
+  .lang-btn {
+    padding: 0 10px;
+    height: 34px;
+    font-size: 0.85rem;
+  }
+
+  .settings-btn {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 6px;
   }
 }
 </style>
