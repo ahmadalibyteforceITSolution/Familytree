@@ -108,21 +108,6 @@
           <span class="hide-xs">{{ t('adminLogout') }}</span>
         </button>
       </template>
-      <template v-else>
-        <span class="role-pill role-viewer hide-xs">
-          <Eye :size="14" />
-          <span>{{ t('viewOnlyBadge') }}</span>
-        </span>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          :title="t('adminLogin')"
-          @click="$emit('open-admin-login')"
-        >
-          <Lock :size="14" />
-          <span>{{ t('adminLogin') }}</span>
-        </button>
-      </template>
 
       <button
         type="button"
@@ -157,10 +142,8 @@ import {
   X,
   Languages,
   Settings,
-  Lock,
   LogOut,
   ShieldCheck,
-  Eye,
 } from 'lucide-vue-next'
 import { useFamilyStore } from '../composables/useFamilyStore'
 import { hasUrduScript } from '../i18n/translations'
@@ -169,7 +152,7 @@ defineProps({
   currentView: { type: String, required: true },
 })
 
-const emit = defineEmits(['navigate', 'select-search-result', 'open-settings', 'open-admin-login'])
+const emit = defineEmits(['navigate', 'select-search-result', 'open-settings'])
 
 const { state, t, isAdmin, logoutAdmin, activeTree, activePeople, toggleLanguage } = useFamilyStore()
 

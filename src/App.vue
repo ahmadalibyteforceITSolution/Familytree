@@ -1,83 +1,88 @@
 <template>
   <div class="app-shell" :dir="isRtl ? 'rtl' : 'ltr'">
-    <AppHeader
-      :current-view="currentView"
-      @navigate="onNavigate"
-      @select-search-result="onSearchSelect"
-      @open-settings="showSettingsModal = true"
-      @open-admin-login="showAdminLogin = true"
+    <!-- Dedicated Admin Login Route (/admin or /admin/login) -->
+    <AdminLoginPage
+      v-if="isAdminRoute && !isAdmin"
+      @logged-in="goHome"
+      @back-home="goHome"
     />
 
-    <!-- Dashboard Screen -->
-    <DashboardView
-      v-if="currentView === 'dashboard' || !activeTree"
-      @open-workspace="currentView = 'workspace'"
-    />
-
-    <!-- Family Tree Workspace Screen -->
-    <div v-else class="workspace-shell">
-      <TreeCanvas
-        ref="canvasRef"
-        :tree-id="activeTree.id"
-        :root-person-id="activeTree.root_person_id"
-        :people="activePeople"
-        :relationships="activeRelationships"
-        :collapsed-ids="activeViewState.collapsed_branch_ids"
-        :selected-person-id="selectedPerson?.id || null"
-        @add-root="openAddRootModal"
-        @add-relative="openRelationshipPicker"
-        @open-profile="openProfile"
-        @toggle-collapse="toggleCollapseBranch"
-        @expand-all="expandAllBranches"
-        @collapse-all="collapseAllWithChildren"
+    <template v-else>
+      <AppHeader
+        :current-view="currentView"
+        @navigate="onNavigate"
+        @select-search-result="onSearchSelect"
+        @open-settings="showSettingsModal = true"
       />
 
-      <!-- Person Profile Side Drawer -->
-      <PersonProfileDrawer
-        v-if="selectedPerson"
-        :person="selectedPerson"
-        :is-root="activeTree.root_person_id === selectedPerson.id"
-        :is-collapsed="activeViewState.collapsed_branch_ids.includes(selectedPerson.id)"
-        @close="setSelectedPerson(null)"
-        @edit="openEditModal"
-        @add-relative="openRelationshipPicker"
-        @delete="openDeleteModal"
-        @focus-person="onFocusRelative"
-        @toggle-collapse="toggleCollapseBranch"
+      <!-- Dashboard Screen -->
+      <DashboardView
+        v-if="currentView === 'dashboard' || !activeTree"
+        @open-workspace="currentView = 'workspace'"
       />
-    </div>
 
-    <!-- Relationship Picker Modal -->
-    <RelationshipPickerModal
-      v-if="pickerAnchorPerson"
-      :anchor-person="pickerAnchorPerson"
-      @close="pickerAnchorPerson = null"
-      @select="onRelationshipChosen"
-    />
+      <!-- Family Tree Workspace Screen -->
+      <div v-else class="workspace-shell">
+        <TreeCanvas
+          ref="canvasRef"
+          :tree-id="activeTree.id"
+          :root-person-id="activeTree.root_person_id"
+          :people="activePeople"
+          :relationships="activeRelationships"
+          :collapsed-ids="activeViewState.collapsed_branch_ids"
+          :selected-person-id="selectedPerson?.id || null"
+          @add-root="openAddRootModal"
+          @add-relative="openRelationshipPicker"
+          @open-profile="openProfile"
+          @toggle-collapse="toggleCollapseBranch"
+          @expand-all="expandAllBranches"
+          @collapse-all="collapseAllWithChildren"
+        />
 
-    <!-- Reusable Add / Edit Person Modal -->
-    <PersonFormModal
-      v-if="showPersonForm"
-      :person="editingPerson"
-      :anchor-person="formAnchorPerson"
-      :relation-option="formRelationOption"
-      @close="closePersonForm"
-      @saved="onPersonSaved"
-    />
+        <!-- Person Profile Side Drawer -->
+        <PersonProfileDrawer
+          v-if="selectedPerson"
+          :person="selectedPerson"
+          :is-root="activeTree.root_person_id === selectedPerson.id"
+          :is-collapsed="activeViewState.collapsed_branch_ids.includes(selectedPerson.id)"
+          @close="setSelectedPerson(null)"
+          @edit="openEditModal"
+          @add-relative="openRelationshipPicker"
+          @delete="openDeleteModal"
+          @focus-person="onFocusRelative"
+          @toggle-collapse="toggleCollapseBranch"
+        />
+      </div>
 
-    <!-- Delete Confirmation Modal -->
-    <DeleteConfirmModal
-      v-if="deletingPerson"
-      :person="deletingPerson"
-      @close="deletingPerson = null"
-      @confirm="confirmDeletePerson"
-    />
+      <!-- Relationship Picker Modal -->
+      <RelationshipPickerModal
+        v-if="pickerAnchorPerson"
+        :anchor-person="pickerAnchorPerson"
+        @close="pickerAnchorPerson = null"
+        @select="onRelationshipChosen"
+      />
 
-    <!-- Settings & Backup Modal -->
-    <SettingsModal v-if="showSettingsModal" @close="showSettingsModal = false" />
+      <!-- Reusable Add / Edit Person Modal -->
+      <PersonFormModal
+        v-if="showPersonForm"
+        :person="editingPerson"
+        :anchor-person="formAnchorPerson"
+        :relation-option="formRelationOption"
+        @close="closePersonForm"
+        @saved="onPersonSaved"
+      />
 
-    <!-- Admin Login Modal -->
-    <AdminLoginModal v-if="showAdminLogin" @close="showAdminLogin = false" />
+      <!-- Delete Confirmation Modal -->
+      <DeleteConfirmModal
+        v-if="deletingPerson"
+        :person="deletingPerson"
+        @close="deletingPerson = null"
+        @confirm="confirmDeletePerson"
+      />
+
+      <!-- Settings & Backup Modal -->
+      <SettingsModal v-if="showSettingsModal" @close="showSettingsModal = false" />
+    </template>
 
     <!-- Toast Notification -->
     <div v-if="state.toastMessage" class="toast" role="status" aria-live="polite">
@@ -87,7 +92,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import DashboardView from './components/DashboardView.vue'
 import TreeCanvas from './components/TreeCanvas.vue'
@@ -96,7 +101,7 @@ import RelationshipPickerModal from './components/RelationshipPickerModal.vue'
 import PersonFormModal from './components/PersonFormModal.vue'
 import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
-import AdminLoginModal from './components/AdminLoginModal.vue'
+import AdminLoginPage from './components/AdminLoginPage.vue'
 import { useFamilyStore } from './composables/useFamilyStore'
 
 const {
@@ -114,11 +119,41 @@ const {
   deletePerson,
 } = useFamilyStore()
 
+const currentPath = ref(window.location.pathname)
+const isAdminRoute = computed(() => {
+  const p = currentPath.value.replace(/\/+$/, '').toLowerCase()
+  return p === '/admin' || p === '/admin/login'
+})
+
+function syncPath() {
+  currentPath.value = window.location.pathname
+}
+
+function goHome() {
+  if (window.location.pathname !== '/') {
+    window.history.pushState({}, '', '/')
+    currentPath.value = '/'
+  }
+}
+
+watch(isAdmin, (loggedIn) => {
+  if (loggedIn && isAdminRoute.value) {
+    goHome()
+  }
+})
+
+onMounted(() => {
+  window.addEventListener('popstate', syncPath)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('popstate', syncPath)
+})
+
 const currentView = ref(activeTree.value ? 'workspace' : 'dashboard')
 const canvasRef = ref(null)
 
 const showSettingsModal = ref(false)
-const showAdminLogin = ref(false)
 const pickerAnchorPerson = ref(null)
 
 const showPersonForm = ref(false)
