@@ -57,7 +57,12 @@ const state = reactive({
   viewStates: initial.viewStates,
   activeTreeId: initial.activeTreeId,
   toastMessage: '',
+  dbStatus: 'connecting', // 'connecting' | 'connected' | 'saving' | 'error'
+  dbName: 'family',
 })
+
+let isHydratingFromDb = false
+let dbSyncTimer = null
 
 let toastTimer = null
 function showToast(msg) {
@@ -68,7 +73,7 @@ function showToast(msg) {
   }, 3000)
 }
 
-function persistState() {
+function persistLocalCache() {
   try {
     const payload = {
       language: state.language,
@@ -80,9 +85,73 @@ function persistState() {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch (err) {
-    console.error('Failed to persist family tree state:', err)
+    console.error('Failed to persist local cache:', err)
   }
 }
+
+async function syncToDatabase() {
+  try {
+    state.dbStatus = 'saving'
+    const res = await fetch('/api/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        trees: state.trees,
+        people: state.people,
+        relationships: state.relationships,
+        viewStates: state.viewStates,
+      }),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    if (data.database) state.dbName = data.database
+    state.dbStatus = 'connected'
+  } catch (err) {
+    console.warn('MongoDB sync failed (local cache still saved):', err)
+    state.dbStatus = 'error'
+  }
+}
+
+function scheduleDatabaseSync() {
+  if (isHydratingFromDb) return
+  if (dbSyncTimer) clearTimeout(dbSyncTimer)
+  dbSyncTimer = setTimeout(() => {
+    syncToDatabase()
+  }, 350)
+}
+
+async function hydrateFromDatabase() {
+  try {
+    state.dbStatus = 'connecting'
+    const res = await fetch('/api/state')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    if (data.database) state.dbName = data.database
+
+    if (Array.isArray(data.trees) && data.trees.length > 0) {
+      isHydratingFromDb = true
+      state.trees = data.trees
+      state.people = Array.isArray(data.people) ? data.people : []
+      state.relationships = Array.isArray(data.relationships) ? data.relationships : []
+      state.viewStates =
+        data.viewStates && typeof data.viewStates === 'object' ? data.viewStates : {}
+      if (!state.trees.some((tr) => tr.id === state.activeTreeId)) {
+        state.activeTreeId = state.trees[0]?.id || null
+      }
+      persistLocalCache()
+      isHydratingFromDb = false
+      state.dbStatus = 'connected'
+    } else {
+      // Database is empty on first run: seed current trees (sample tree) into MongoDB `family`
+      await syncToDatabase()
+    }
+  } catch (err) {
+    console.warn('Could not load from MongoDB API, using local cache:', err)
+    state.dbStatus = 'error'
+  }
+}
+
+hydrateFromDatabase()
 
 watch(
   () => [
@@ -93,7 +162,17 @@ watch(
     state.viewStates,
     state.activeTreeId,
   ],
-  persistState,
+  () => {
+    persistLocalCache()
+  },
+  { deep: true }
+)
+
+watch(
+  () => [state.trees, state.people, state.relationships, state.viewStates],
+  () => {
+    scheduleDatabaseSync()
+  },
   { deep: true }
 )
 

@@ -82,8 +82,17 @@
       </div>
     </div>
 
-    <!-- Right Controls: Language Switch & Settings -->
+    <!-- Right Controls: DB Status, Language Switch & Settings -->
     <div class="header-end">
+      <span
+        class="db-status-pill latin-num"
+        :class="'db-' + state.dbStatus"
+        :title="`MongoDB (${state.dbName}): ${state.dbStatus}`"
+      >
+        <span class="db-dot"></span>
+        <span class="db-label">{{ state.dbName }}</span>
+      </span>
+
       <button
         type="button"
         class="btn btn-secondary btn-sm lang-btn"
@@ -127,7 +136,7 @@ defineProps({
 
 const emit = defineEmits(['navigate', 'select-search-result', 'open-settings'])
 
-const { t, activeTree, activePeople, toggleLanguage } = useFamilyStore()
+const { state, t, activeTree, activePeople, toggleLanguage } = useFamilyStore()
 
 const query = ref('')
 const showResults = ref(false)
@@ -368,6 +377,39 @@ function onBlurSearch() {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.db-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.db-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.db-connected .db-dot {
+  background: #10b981;
+}
+
+.db-saving .db-dot,
+.db-connecting .db-dot {
+  background: #f59e0b;
+}
+
+.db-error .db-dot {
+  background: #ef4444;
 }
 
 @media (max-width: 768px) {
