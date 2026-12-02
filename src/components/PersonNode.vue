@@ -9,7 +9,7 @@
       left: node.x + 'px',
       top: node.y + 'px',
       width: node.width + 'px',
-      minHeight: node.height + 'px',
+      height: node.height + 'px',
     }"
     role="button"
     tabindex="0"
@@ -148,11 +148,11 @@ const yearsLabel = computed(() => {
 .person-node {
   position: absolute;
   border-radius: 14px;
-  padding: 8px 10px 10px;
+  padding: 10px 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
   box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
@@ -258,6 +258,10 @@ const yearsLabel = computed(() => {
 .node-info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
 .node-name {
@@ -270,14 +274,15 @@ const yearsLabel = computed(() => {
 }
 
 .node-name.urdu-text {
-  font-size: 1.15rem;
-  line-height: 1.85;
+  font-size: 1.12rem;
+  line-height: 1.75;
+  padding-block: 2px;
 }
 
 .node-years {
-  font-size: 0.78rem;
-  opacity: 0.8;
-  margin-top: 1px;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  opacity: 0.82;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -287,7 +292,8 @@ const yearsLabel = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: auto;
+  flex-shrink: 0;
 }
 
 .node-action-btn {
@@ -295,11 +301,12 @@ const yearsLabel = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  height: 28px;
   border: 1px solid rgba(15, 23, 42, 0.14);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.88);
   color: inherit;
   border-radius: 8px;
-  padding: 3px 8px;
+  padding: 0 8px;
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
@@ -307,9 +314,9 @@ const yearsLabel = computed(() => {
 }
 
 [dir='rtl'] .node-action-btn {
-  font-size: 0.85rem;
-  padding: 1px 8px;
-  line-height: 1.65;
+  font-size: 0.84rem;
+  padding: 0 8px;
+  line-height: 1.4;
 }
 
 .node-action-btn:hover {

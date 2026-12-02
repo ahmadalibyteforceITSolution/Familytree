@@ -5,11 +5,11 @@
  * without overlapping cards, and supports collapsing/expanding branches cleanly.
  */
 
-export const CARD_WIDTH = 216
-export const CARD_HEIGHT = 122
-export const SPOUSE_GAP = 38
-export const SIBLING_GAP = 42
-export const LEVEL_GAP = 92
+export const CARD_WIDTH = 232
+export const CARD_HEIGHT = 148
+export const SPOUSE_GAP = 40
+export const SIBLING_GAP = 44
+export const LEVEL_GAP = 96
 export const PADDING = 80
 
 /**

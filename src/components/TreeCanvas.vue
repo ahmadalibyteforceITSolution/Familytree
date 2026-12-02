@@ -30,8 +30,9 @@
     >
       <div
         class="canvas-stage"
+        :class="{ 'smooth-camera': isAnimatingCamera }"
         :style="{
-          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+          transform: `translate3d(${panX}px, ${panY}px, 0) scale(${zoom})`,
         }"
       >
         <!-- SVG Relationship Connectors -->
@@ -203,6 +204,7 @@ const panX = ref(0)
 const panY = ref(0)
 
 const isPanning = ref(false)
+const isAnimatingCamera = ref(false)
 const activePointers = new Map()
 let panStartX = 0
 let panStartY = 0
@@ -214,6 +216,23 @@ let pinchMidX = 0
 let pinchMidY = 0
 let pinchStartPanX = 0
 let pinchStartPanY = 0
+let zoomPersistTimer = null
+let cameraAnimTimer = null
+
+function persistZoomDebounced(val) {
+  if (zoomPersistTimer) clearTimeout(zoomPersistTimer)
+  zoomPersistTimer = setTimeout(() => {
+    setZoomLevel(val)
+  }, 300)
+}
+
+function triggerSmoothCamera() {
+  isAnimatingCamera.value = true
+  if (cameraAnimTimer) clearTimeout(cameraAnimTimer)
+  cameraAnimTimer = setTimeout(() => {
+    isAnimatingCamera.value = false
+  }, 240)
+}
 
 const layout = computed(() =>
   computeFamilyLayout(
@@ -240,29 +259,52 @@ function clampZoom(val) {
 }
 
 function zoomIn() {
-  zoom.value = clampZoom(Number((zoom.value + 0.15).toFixed(2)))
-  setZoomLevel(zoom.value)
+  triggerSmoothCamera()
+  const vp = viewportRef.value
+  const nextZoom = clampZoom(Number((zoom.value * 1.18).toFixed(3)))
+  if (vp) {
+    const rect = vp.getBoundingClientRect()
+    const cx = rect.width / 2
+    const cy = rect.height / 2
+    const ratio = nextZoom / zoom.value
+    panX.value = cx - (cx - panX.value) * ratio
+    panY.value = cy - (cy - panY.value) * ratio
+  }
+  zoom.value = nextZoom
+  persistZoomDebounced(nextZoom)
 }
 
 function zoomOut() {
-  zoom.value = clampZoom(Number((zoom.value - 0.15).toFixed(2)))
-  setZoomLevel(zoom.value)
+  triggerSmoothCamera()
+  const vp = viewportRef.value
+  const nextZoom = clampZoom(Number((zoom.value / 1.18).toFixed(3)))
+  if (vp) {
+    const rect = vp.getBoundingClientRect()
+    const cx = rect.width / 2
+    const cy = rect.height / 2
+    const ratio = nextZoom / zoom.value
+    panX.value = cx - (cx - panX.value) * ratio
+    panY.value = cy - (cy - panY.value) * ratio
+  }
+  zoom.value = nextZoom
+  persistZoomDebounced(nextZoom)
 }
 
 function fitToScreen() {
   const vp = viewportRef.value
   if (!vp || layout.value.nodes.length === 0) return
+  triggerSmoothCamera()
   const rect = vp.getBoundingClientRect()
   const { minX, minY, width, height } = layout.value.bounds
 
   const scaleX = (rect.width - 48) / width
-  const scaleY = (rect.height - 80) / height
+  const scaleY = (rect.height - 96) / height
   const nextZoom = clampZoom(Math.min(scaleX, scaleY, 1.05))
 
   zoom.value = nextZoom
   panX.value = (rect.width - width * nextZoom) / 2 - minX * nextZoom
   panY.value = (rect.height - height * nextZoom) / 2 - minY * nextZoom
-  setZoomLevel(nextZoom)
+  persistZoomDebounced(nextZoom)
 }
 
 function centerOnPerson(personId) {
@@ -270,6 +312,7 @@ function centerOnPerson(personId) {
   if (!vp) return
   const node = layout.value.nodes.find((n) => n.id === personId)
   if (!node) return
+  triggerSmoothCamera()
   const rect = vp.getBoundingClientRect()
   const targetZoom = Math.max(zoom.value, 0.95)
   zoom.value = targetZoom
@@ -277,7 +320,7 @@ function centerOnPerson(personId) {
   const nodeCenterY = node.y + node.height / 2
   panX.value = rect.width / 2 - nodeCenterX * targetZoom
   panY.value = rect.height / 2 - nodeCenterY * targetZoom
-  setZoomLevel(targetZoom)
+  persistZoomDebounced(targetZoom)
 }
 
 function centerOnRoot() {
@@ -295,6 +338,7 @@ function getPointerDistance(p1, p2) {
 function onPointerDown(e) {
   // Ignore clicks originating inside a person card
   if (e.target.closest('.person-node')) return
+  isAnimatingCamera.value = false
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
   e.currentTarget.setPointerCapture(e.pointerId)
 
@@ -329,7 +373,7 @@ function onPointerMove(e) {
       panX.value = pinchMidX - (pinchMidX - pinchStartPanX) * ratio
       panY.value = pinchMidY - (pinchMidY - pinchStartPanY) * ratio
       zoom.value = nextZoom
-      setZoomLevel(nextZoom)
+      persistZoomDebounced(nextZoom)
     }
     return
   }
@@ -362,18 +406,26 @@ function onPointerUp(e) {
 function onWheel(e) {
   const vp = viewportRef.value
   if (!vp) return
+  isAnimatingCamera.value = false
+
   const rect = vp.getBoundingClientRect()
   const mouseX = e.clientX - rect.left
   const mouseY = e.clientY - rect.top
 
-  const delta = e.deltaY < 0 ? 0.1 : -0.1
-  const nextZoom = clampZoom(Number((zoom.value + delta).toFixed(2)))
-  const ratio = nextZoom / zoom.value
+  // Smooth proportional exponential zoom (works smoothly for both mouse wheels and trackpads)
+  let dy = e.deltaY
+  if (e.deltaMode === 1) dy *= 16 // line mode
+  else if (e.deltaMode === 2) dy *= 120 // page mode
+  const clampedDy = Math.max(-180, Math.min(180, dy))
+  const factor = Math.exp(-clampedDy * 0.0016)
+  const nextZoom = clampZoom(Number((zoom.value * factor).toFixed(4)))
+  if (nextZoom === zoom.value) return
 
+  const ratio = nextZoom / zoom.value
   panX.value = mouseX - (mouseX - panX.value) * ratio
   panY.value = mouseY - (mouseY - panY.value) * ratio
   zoom.value = nextZoom
-  setZoomLevel(nextZoom)
+  persistZoomDebounced(nextZoom)
 }
 
 // Fit to screen when opening a different tree or when the first person is added
@@ -441,6 +493,10 @@ defineExpose({
   left: 0;
   transform-origin: 0 0;
   will-change: transform;
+}
+
+.canvas-stage.smooth-camera {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .edges-svg {

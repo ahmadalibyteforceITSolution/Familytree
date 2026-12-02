@@ -217,23 +217,24 @@ const dodDisplay = computed(() => {
 
 <style scoped>
 .profile-drawer {
-  position: fixed;
-  top: 62px;
-  bottom: 0;
-  inset-inline-end: 0;
+  position: relative;
   width: 360px;
-  max-width: 92vw;
+  max-width: 42vw;
+  height: 100%;
+  flex-shrink: 0;
   background: var(--bg-surface);
   border-inline-start: 1px solid var(--border-light);
-  box-shadow: -6px 0 24px rgba(15, 23, 42, 0.12);
+  box-shadow: -4px 0 18px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
-  z-index: 700;
+  z-index: 40;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .profile-drawer {
+    position: fixed;
     top: 0;
+    bottom: 0;
     inset-inline: 0;
     width: 100%;
     max-width: 100%;
