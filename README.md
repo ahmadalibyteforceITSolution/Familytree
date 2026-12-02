@@ -1,6 +1,8 @@
 # Family Tree Builder (شجرہ نسب)
 
-Interactive, multi-generation family genealogy web application built with **Vue 3** and **Vite**, featuring full **Urdu (RTL) with Jameel Noori Nastaleeq** support and an **English (LTR)** toggle.
+**Live Demo:** https://familytree-three-mauve.vercel.app/
+
+Interactive, multi-generation family genealogy web application built with **Vue 3**, **Vite**, and **MongoDB Atlas** (database: `family`), featuring full **Urdu (RTL) with Jameel Noori Nastaleeq** support and an **English (LTR)** toggle.
 
 ## Features
 
