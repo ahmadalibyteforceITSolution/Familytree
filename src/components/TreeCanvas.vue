@@ -8,10 +8,11 @@
         </div>
         <h2>{{ t('emptyTreeTitle') }}</h2>
         <p>{{ t('emptyTreeDesc') }}</p>
-        <button type="button" class="btn btn-primary" @click="$emit('add-root')">
+        <button v-if="isAdmin" type="button" class="btn btn-primary" @click="$emit('add-root')">
           <Plus :size="18" />
           <span>{{ t('addFirstPerson') }}</span>
         </button>
+        <p v-else class="form-hint">{{ t('adminOnlyHint') }}</p>
       </div>
     </div>
 
@@ -194,7 +195,7 @@ defineEmits([
   'collapse-all',
 ])
 
-const { t, setZoomLevel } = useFamilyStore()
+const { t, isAdmin, setZoomLevel } = useFamilyStore()
 
 const viewportRef = ref(null)
 const zoom = ref(1)

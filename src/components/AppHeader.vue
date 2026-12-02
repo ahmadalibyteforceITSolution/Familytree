@@ -82,7 +82,7 @@
       </div>
     </div>
 
-    <!-- Right Controls: DB Status, Language Switch & Settings -->
+    <!-- Right Controls: Role/Auth, DB Status, Language Switch & Settings -->
     <div class="header-end">
       <span
         class="db-status-pill latin-num"
@@ -92,6 +92,37 @@
         <span class="db-dot"></span>
         <span class="db-label">{{ state.dbName }}</span>
       </span>
+
+      <template v-if="isAdmin">
+        <span class="role-pill role-admin">
+          <ShieldCheck :size="14" />
+          <span>{{ t('adminBadge') }}</span>
+        </span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :title="t('adminLogout')"
+          @click="logoutAdmin"
+        >
+          <LogOut :size="15" />
+          <span class="hide-xs">{{ t('adminLogout') }}</span>
+        </button>
+      </template>
+      <template v-else>
+        <span class="role-pill role-viewer hide-xs">
+          <Eye :size="14" />
+          <span>{{ t('viewOnlyBadge') }}</span>
+        </span>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          :title="t('adminLogin')"
+          @click="$emit('open-admin-login')"
+        >
+          <Lock :size="14" />
+          <span>{{ t('adminLogin') }}</span>
+        </button>
+      </template>
 
       <button
         type="button"
@@ -126,6 +157,10 @@ import {
   X,
   Languages,
   Settings,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  Eye,
 } from 'lucide-vue-next'
 import { useFamilyStore } from '../composables/useFamilyStore'
 import { hasUrduScript } from '../i18n/translations'
@@ -134,9 +169,9 @@ defineProps({
   currentView: { type: String, required: true },
 })
 
-const emit = defineEmits(['navigate', 'select-search-result', 'open-settings'])
+const emit = defineEmits(['navigate', 'select-search-result', 'open-settings', 'open-admin-login'])
 
-const { state, t, activeTree, activePeople, toggleLanguage } = useFamilyStore()
+const { state, t, isAdmin, logoutAdmin, activeTree, activePeople, toggleLanguage } = useFamilyStore()
 
 const query = ref('')
 const showResults = ref(false)
@@ -410,6 +445,34 @@ function onBlurSearch() {
 
 .db-error .db-dot {
   background: #ef4444;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.role-admin {
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid #a7f3d0;
+}
+
+.role-viewer {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+}
+
+@media (max-width: 768px) {
+  .hide-xs {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {

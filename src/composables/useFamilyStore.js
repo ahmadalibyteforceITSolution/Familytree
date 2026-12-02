@@ -3,6 +3,7 @@ import { translations } from '../i18n/translations'
 import { createSampleTreeData } from '../data/sampleTree'
 
 const STORAGE_KEY = 'family_tree_builder_v1'
+const ADMIN_TOKEN_KEY = 'family_tree_admin_token'
 
 function generateId(prefix) {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
@@ -59,6 +60,9 @@ const state = reactive({
   toastMessage: '',
   dbStatus: 'connecting', // 'connecting' | 'connected' | 'saving' | 'error'
   dbName: 'family',
+  isAdmin: false,
+  adminUsername: '',
+  adminToken: localStorage.getItem(ADMIN_TOKEN_KEY) || '',
 })
 
 let isHydratingFromDb = false
@@ -90,11 +94,15 @@ function persistLocalCache() {
 }
 
 async function syncToDatabase() {
+  if (!state.isAdmin || !state.adminToken) return
   try {
     state.dbStatus = 'saving'
     const res = await fetch('/api/state', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${state.adminToken}`,
+      },
       body: JSON.stringify({
         trees: state.trees,
         people: state.people,
@@ -102,6 +110,14 @@ async function syncToDatabase() {
         viewStates: state.viewStates,
       }),
     })
+    if (res.status === 401) {
+      state.isAdmin = false
+      state.adminToken = ''
+      state.adminUsername = ''
+      localStorage.removeItem(ADMIN_TOKEN_KEY)
+      state.dbStatus = 'connected'
+      return
+    }
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
     if (data.database) state.dbName = data.database
@@ -113,14 +129,39 @@ async function syncToDatabase() {
 }
 
 function scheduleDatabaseSync() {
-  if (isHydratingFromDb) return
+  if (isHydratingFromDb || !state.isAdmin) return
   if (dbSyncTimer) clearTimeout(dbSyncTimer)
   dbSyncTimer = setTimeout(() => {
     syncToDatabase()
   }, 350)
 }
 
+async function verifyAdminSession() {
+  if (!state.adminToken) {
+    state.isAdmin = false
+    return
+  }
+  try {
+    const res = await fetch('/api/auth', {
+      headers: { Authorization: `Bearer ${state.adminToken}` },
+    })
+    const data = await res.json()
+    if (data?.authenticated) {
+      state.isAdmin = true
+      state.adminUsername = data.username || 'admin'
+    } else {
+      state.isAdmin = false
+      state.adminToken = ''
+      state.adminUsername = ''
+      localStorage.removeItem(ADMIN_TOKEN_KEY)
+    }
+  } catch {
+    state.isAdmin = false
+  }
+}
+
 async function hydrateFromDatabase() {
+  await verifyAdminSession()
   try {
     state.dbStatus = 'connecting'
     const res = await fetch('/api/state')
@@ -141,9 +182,17 @@ async function hydrateFromDatabase() {
       persistLocalCache()
       isHydratingFromDb = false
       state.dbStatus = 'connected'
-    } else {
-      // Database is empty on first run: seed current trees (sample tree) into MongoDB `family`
+    } else if (state.isAdmin) {
+      // Only admin can seed an empty database
       await syncToDatabase()
+    } else {
+      isHydratingFromDb = true
+      state.trees = []
+      state.people = []
+      state.relationships = []
+      state.activeTreeId = null
+      isHydratingFromDb = false
+      state.dbStatus = 'connected'
     }
   } catch (err) {
     console.warn('Could not load from MongoDB API, using local cache:', err)
@@ -193,6 +242,37 @@ export function useFamilyStore() {
   }
 
   const isRtl = computed(() => state.language === 'ur')
+  const isAdmin = computed(() => state.isAdmin)
+
+  async function loginAdmin(username, password) {
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data?.ok || !data?.token) {
+        return { ok: false, error: t('loginError') }
+      }
+      state.adminToken = data.token
+      state.adminUsername = data.username || username
+      state.isAdmin = true
+      localStorage.setItem(ADMIN_TOKEN_KEY, data.token)
+      showToast(t('toastAdminLoggedIn'))
+      return { ok: true }
+    } catch {
+      return { ok: false, error: t('loginError') }
+    }
+  }
+
+  function logoutAdmin() {
+    state.isAdmin = false
+    state.adminToken = ''
+    state.adminUsername = ''
+    localStorage.removeItem(ADMIN_TOKEN_KEY)
+    showToast(t('toastAdminLoggedOut'))
+  }
 
   const activeTree = computed(
     () => state.trees.find((tr) => tr.id === state.activeTreeId) || null
@@ -669,6 +749,9 @@ export function useFamilyStore() {
     state,
     t,
     isRtl,
+    isAdmin,
+    loginAdmin,
+    logoutAdmin,
     activeTree,
     activePeople,
     activeRelationships,

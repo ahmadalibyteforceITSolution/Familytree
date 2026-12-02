@@ -49,6 +49,7 @@
     <!-- Always-visible tap-friendly action controls -->
     <div class="node-actions" @click.stop>
       <button
+        v-if="isAdmin"
         type="button"
         class="node-action-btn add-btn"
         :title="t('addRelative')"
@@ -61,11 +62,13 @@
       <button
         type="button"
         class="node-action-btn profile-btn"
+        :class="{ 'full-width-btn': !isAdmin }"
         :title="t('viewProfile')"
         :aria-label="t('viewProfile')"
         @click="$emit('open-profile', person)"
       >
         <User :size="14" />
+        <span v-if="!isAdmin">{{ t('viewProfile') }}</span>
       </button>
     </div>
 
@@ -101,7 +104,7 @@ const props = defineProps({
 
 defineEmits(['add-relative', 'open-profile', 'toggle-collapse'])
 
-const { t } = useFamilyStore()
+const { t, isAdmin } = useFamilyStore()
 
 const person = computed(() => props.node.person)
 const isUrduName = computed(() => hasUrduScript(person.value.full_name))
@@ -321,6 +324,10 @@ const yearsLabel = computed(() => {
 
 .profile-btn {
   padding: 4px 7px;
+}
+
+.full-width-btn {
+  flex: 1;
 }
 
 .collapse-toggle {

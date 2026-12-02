@@ -5,6 +5,7 @@
       @navigate="onNavigate"
       @select-search-result="onSearchSelect"
       @open-settings="showSettingsModal = true"
+      @open-admin-login="showAdminLogin = true"
     />
 
     <!-- Dashboard Screen -->
@@ -75,6 +76,9 @@
     <!-- Settings & Backup Modal -->
     <SettingsModal v-if="showSettingsModal" @close="showSettingsModal = false" />
 
+    <!-- Admin Login Modal -->
+    <AdminLoginModal v-if="showAdminLogin" @close="showAdminLogin = false" />
+
     <!-- Toast Notification -->
     <div v-if="state.toastMessage" class="toast" role="status" aria-live="polite">
       {{ state.toastMessage }}
@@ -92,11 +96,13 @@ import RelationshipPickerModal from './components/RelationshipPickerModal.vue'
 import PersonFormModal from './components/PersonFormModal.vue'
 import DeleteConfirmModal from './components/DeleteConfirmModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
+import AdminLoginModal from './components/AdminLoginModal.vue'
 import { useFamilyStore } from './composables/useFamilyStore'
 
 const {
   state,
   isRtl,
+  isAdmin,
   activeTree,
   activePeople,
   activeRelationships,
@@ -112,6 +118,7 @@ const currentView = ref(activeTree.value ? 'workspace' : 'dashboard')
 const canvasRef = ref(null)
 
 const showSettingsModal = ref(false)
+const showAdminLogin = ref(false)
 const pickerAnchorPerson = ref(null)
 
 const showPersonForm = ref(false)
@@ -153,6 +160,7 @@ async function onFocusRelative(person) {
 }
 
 function openAddRootModal() {
+  if (!isAdmin.value) return
   editingPerson.value = null
   formAnchorPerson.value = null
   formRelationOption.value = null
@@ -160,10 +168,12 @@ function openAddRootModal() {
 }
 
 function openRelationshipPicker(person) {
+  if (!isAdmin.value) return
   pickerAnchorPerson.value = person
 }
 
 function onRelationshipChosen(option) {
+  if (!isAdmin.value) return
   formAnchorPerson.value = pickerAnchorPerson.value
   formRelationOption.value = option
   editingPerson.value = null
@@ -172,6 +182,7 @@ function onRelationshipChosen(option) {
 }
 
 function openEditModal(person) {
+  if (!isAdmin.value) return
   editingPerson.value = person
   formAnchorPerson.value = null
   formRelationOption.value = null
@@ -195,6 +206,7 @@ async function onPersonSaved(savedPerson) {
 }
 
 function openDeleteModal(person) {
+  if (!isAdmin.value) return
   deletingPerson.value = person
 }
 

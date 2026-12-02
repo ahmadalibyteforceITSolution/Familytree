@@ -7,7 +7,7 @@
           <h1>{{ t('dashboardTitle') }}</h1>
           <p class="dashboard-desc">{{ t('dashboardDesc') }}</p>
         </div>
-        <div class="dashboard-cta-group">
+        <div v-if="isAdmin" class="dashboard-cta-group">
           <button type="button" class="btn btn-secondary" @click="handleLoadSample">
             <Sparkles :size="17" />
             <span>{{ t('loadSampleTree') }}</span>
@@ -26,7 +26,7 @@
         </div>
         <h2>{{ t('emptyDashboardTitle') }}</h2>
         <p>{{ t('emptyDashboardDesc') }}</p>
-        <div class="empty-dash-actions">
+        <div v-if="isAdmin" class="empty-dash-actions">
           <button type="button" class="btn btn-primary" @click="showCreateModal = true">
             <Plus :size="18" />
             <span>{{ t('createNewTree') }}</span>
@@ -36,6 +36,7 @@
             <span>{{ t('loadSampleTree') }}</span>
           </button>
         </div>
+        <p v-else class="form-hint">{{ t('adminOnlyHint') }}</p>
       </div>
 
       <!-- Grid of Saved Family Trees -->
@@ -51,6 +52,7 @@
               <Network :size="22" />
             </div>
             <button
+              v-if="isAdmin"
               type="button"
               class="btn btn-ghost btn-icon delete-tree-btn"
               :title="t('deleteTree')"
@@ -152,6 +154,7 @@ const {
   state,
   t,
   isRtl,
+  isAdmin,
   createTree,
   loadSampleTree,
   openTree,

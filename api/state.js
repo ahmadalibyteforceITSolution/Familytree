@@ -1,4 +1,5 @@
 import { getDb, getDbName } from './_db.js'
+import { verifyAdminRequest } from './_auth.js'
 
 function stripMongoId(doc) {
   if (!doc) return doc
@@ -67,6 +68,14 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'PUT' || req.method === 'POST') {
+      const admin = verifyAdminRequest(req)
+      if (!admin) {
+        return res.status(401).json({
+          ok: false,
+          error: 'Admin authentication required to modify data.',
+        })
+      }
+
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
       const trees = Array.isArray(body.trees) ? body.trees : []
       const people = Array.isArray(body.people) ? body.people : []

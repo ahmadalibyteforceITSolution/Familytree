@@ -52,7 +52,7 @@
               <Download :size="16" />
               <span>{{ t('exportAll') }}</span>
             </button>
-            <label class="btn btn-primary import-label">
+            <label v-if="isAdmin" class="btn btn-primary import-label">
               <Upload :size="16" />
               <span>{{ t('importBackup') }}</span>
               <input
@@ -90,7 +90,7 @@ import { useFamilyStore } from '../composables/useFamilyStore'
 
 defineEmits(['close'])
 
-const { state, t, activeTree, setLanguage, exportBackup, importBackup } = useFamilyStore()
+const { state, t, isAdmin, activeTree, setLanguage, exportBackup, importBackup } = useFamilyStore()
 
 const importRef = ref(null)
 const importError = ref('')

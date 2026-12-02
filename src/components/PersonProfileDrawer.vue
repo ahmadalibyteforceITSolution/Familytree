@@ -31,12 +31,22 @@
     </div>
 
     <!-- Quick Action Buttons -->
-    <div class="drawer-actions">
-      <button type="button" class="btn btn-primary btn-sm" @click="$emit('add-relative', person)">
+    <div v-if="isAdmin || relatives.children.length > 0" class="drawer-actions">
+      <button
+        v-if="isAdmin"
+        type="button"
+        class="btn btn-primary btn-sm"
+        @click="$emit('add-relative', person)"
+      >
         <Plus :size="16" />
         <span>{{ t('addRelative') }}</span>
       </button>
-      <button type="button" class="btn btn-secondary btn-sm" @click="$emit('edit', person)">
+      <button
+        v-if="isAdmin"
+        type="button"
+        class="btn btn-secondary btn-sm"
+        @click="$emit('edit', person)"
+      >
         <Pencil :size="15" />
         <span>{{ t('editProfile') }}</span>
       </button>
@@ -156,8 +166,8 @@
       </div>
     </div>
 
-    <!-- Footer Danger Action -->
-    <div class="drawer-footer">
+    <!-- Footer Danger Action (Admin Only) -->
+    <div v-if="isAdmin" class="drawer-footer">
       <button type="button" class="btn btn-ghost delete-trigger" @click="$emit('delete', person)">
         <Trash2 :size="16" />
         <span>{{ t('deletePerson') }}</span>
@@ -180,7 +190,7 @@ const props = defineProps({
 
 defineEmits(['close', 'edit', 'add-relative', 'delete', 'focus-person', 'toggle-collapse'])
 
-const { t, getRelativesForPerson } = useFamilyStore()
+const { t, isAdmin, getRelativesForPerson } = useFamilyStore()
 
 const relatives = computed(() => getRelativesForPerson(props.person.id))
 
