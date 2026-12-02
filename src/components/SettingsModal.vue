@@ -186,4 +186,18 @@ function handleImport(e) {
   flex-shrink: 0;
   margin-top: 2px;
 }
+
+@media (max-width: 480px) {
+  .lang-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .backup-actions {
+    flex-direction: column;
+  }
+
+  .backup-actions .btn {
+    width: 100%;
+  }
+}
 </style>

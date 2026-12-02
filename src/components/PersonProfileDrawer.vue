@@ -228,7 +228,32 @@ const dodDisplay = computed(() => {
   box-shadow: -6px 0 24px rgba(15, 23, 42, 0.12);
   display: flex;
   flex-direction: column;
-  z-index: 500;
+  z-index: 700;
+}
+
+@media (max-width: 640px) {
+  .profile-drawer {
+    top: 0;
+    inset-inline: 0;
+    width: 100%;
+    max-width: 100%;
+    border-inline-start: none;
+    z-index: 950;
+  }
+
+  .drawer-hero {
+    padding: 18px 16px 14px;
+  }
+
+  .drawer-body {
+    padding: 14px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .drawer-hero {

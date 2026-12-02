@@ -203,10 +203,17 @@ const panX = ref(0)
 const panY = ref(0)
 
 const isPanning = ref(false)
+const activePointers = new Map()
 let panStartX = 0
 let panStartY = 0
 let startPanX = 0
 let startPanY = 0
+let pinchStartDist = 0
+let pinchStartZoom = 1
+let pinchMidX = 0
+let pinchMidY = 0
+let pinchStartPanX = 0
+let pinchStartPanY = 0
 
 const layout = computed(() =>
   computeFamilyLayout(
@@ -281,26 +288,70 @@ function centerOnRoot() {
   }
 }
 
+function getPointerDistance(p1, p2) {
+  return Math.hypot(p2.x - p1.x, p2.y - p1.y)
+}
+
 function onPointerDown(e) {
   // Ignore clicks originating inside a person card
   if (e.target.closest('.person-node')) return
-  isPanning.value = true
-  panStartX = e.clientX
-  panStartY = e.clientY
-  startPanX = panX.value
-  startPanY = panY.value
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
   e.currentTarget.setPointerCapture(e.pointerId)
+
+  if (activePointers.size === 1) {
+    isPanning.value = true
+    panStartX = e.clientX
+    panStartY = e.clientY
+    startPanX = panX.value
+    startPanY = panY.value
+  } else if (activePointers.size === 2) {
+    const [p1, p2] = Array.from(activePointers.values())
+    const rect = viewportRef.value.getBoundingClientRect()
+    pinchStartDist = getPointerDistance(p1, p2) || 1
+    pinchStartZoom = zoom.value
+    pinchMidX = (p1.x + p2.x) / 2 - rect.left
+    pinchMidY = (p1.y + p2.y) / 2 - rect.top
+    pinchStartPanX = panX.value
+    pinchStartPanY = panY.value
+  }
 }
 
 function onPointerMove(e) {
-  if (!isPanning.value) return
-  panX.value = startPanX + (e.clientX - panStartX)
-  panY.value = startPanY + (e.clientY - panStartY)
+  if (!activePointers.has(e.pointerId)) return
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+
+  if (activePointers.size === 2) {
+    const [p1, p2] = Array.from(activePointers.values())
+    const dist = getPointerDistance(p1, p2)
+    if (pinchStartDist > 0) {
+      const nextZoom = clampZoom(Number((pinchStartZoom * (dist / pinchStartDist)).toFixed(3)))
+      const ratio = nextZoom / pinchStartZoom
+      panX.value = pinchMidX - (pinchMidX - pinchStartPanX) * ratio
+      panY.value = pinchMidY - (pinchMidY - pinchStartPanY) * ratio
+      zoom.value = nextZoom
+      setZoomLevel(nextZoom)
+    }
+    return
+  }
+
+  if (isPanning.value && activePointers.size === 1) {
+    panX.value = startPanX + (e.clientX - panStartX)
+    panY.value = startPanY + (e.clientY - panStartY)
+  }
 }
 
 function onPointerUp(e) {
-  if (!isPanning.value) return
-  isPanning.value = false
+  activePointers.delete(e.pointerId)
+  if (activePointers.size === 1) {
+    const [remaining] = Array.from(activePointers.values())
+    panStartX = remaining.x
+    panStartY = remaining.y
+    startPanX = panX.value
+    startPanY = panY.value
+    isPanning.value = true
+  } else if (activePointers.size === 0) {
+    isPanning.value = false
+  }
   try {
     e.currentTarget.releasePointerCapture(e.pointerId)
   } catch {
@@ -557,18 +608,30 @@ defineExpose({
 
 @media (max-width: 640px) {
   .canvas-legend {
-    top: 10px;
-    inset-inline-start: 10px;
-    padding: 6px 10px;
-    gap: 8px;
-    font-size: 0.78rem;
+    top: 8px;
+    inset-inline: 8px;
+    padding: 5px 10px;
+    gap: 10px;
+    font-size: 0.74rem;
+    justify-content: center;
   }
 
   .canvas-controls {
-    bottom: 12px;
-    inset-inline-end: 12px;
-    left: 12px;
+    bottom: 10px;
+    inset-inline: 10px;
     justify-content: center;
+    padding: 4px;
+    gap: 2px;
+  }
+
+  .ctrl-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .zoom-readout {
+    min-width: 36px;
+    font-size: 0.74rem;
   }
 }
 </style>

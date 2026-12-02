@@ -148,4 +148,14 @@ async function handleLogin() {
   align-items: center;
   justify-content: space-between;
 }
+
+@media (max-width: 480px) {
+  .admin-login-page {
+    padding: 14px;
+  }
+
+  .login-card {
+    padding: 24px 18px 18px;
+  }
+}
 </style>

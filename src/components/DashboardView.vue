@@ -368,4 +368,31 @@ function formatDate(iso) {
 .create-tree-modal {
   max-width: 460px;
 }
+
+@media (max-width: 640px) {
+  .dashboard-page {
+    padding: 18px 14px 32px;
+  }
+
+  .dashboard-header {
+    margin-bottom: 18px;
+  }
+
+  .dashboard-cta-group {
+    width: 100%;
+  }
+
+  .dashboard-cta-group .btn {
+    flex: 1;
+  }
+
+  .trees-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .tree-card {
+    padding: 16px;
+  }
+}
 </style>

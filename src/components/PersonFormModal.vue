@@ -431,4 +431,11 @@ function handleSubmit() {
 .upload-btn {
   cursor: pointer;
 }
+
+@media (max-width: 440px) {
+  .photo-uploader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 </style>

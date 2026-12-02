@@ -182,10 +182,10 @@ function onBlurSearch() {
 
 <style scoped>
 .app-header {
-  height: 62px;
+  min-height: 62px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-light);
-  padding: 0 16px;
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -458,17 +458,68 @@ function onBlurSearch() {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .brand-text {
     display: none;
   }
 
-  .header-search {
-    max-width: 180px;
+  .tree-tab-title {
+    max-width: 130px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 8px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .header-start {
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-tab {
+    padding: 5px 9px;
+    font-size: 0.84rem;
+    max-width: 120px;
   }
 
   .tree-tab-title {
-    max-width: 100px;
+    max-width: 82px;
+  }
+
+  .header-search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+
+  .search-input {
+    font-size: 16px;
+  }
+
+  .header-end {
+    gap: 5px;
+  }
+
+  .db-label {
+    display: none;
+  }
+
+  .db-status-pill {
+    padding: 5px;
+  }
+
+  .hide-xs {
+    display: none;
   }
 }
 </style>
