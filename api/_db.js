@@ -28,11 +28,18 @@ export async function getDb() {
       maxPoolSize: 10,
       serverSelectionTimeoutMS: 8000,
     })
-    cachedPromise = client.connect().then((connected) => {
-      cachedClient = connected
-      globalThis.__mongoClient = connected
-      return connected
-    })
+    cachedPromise = client
+      .connect()
+      .then((connected) => {
+        cachedClient = connected
+        globalThis.__mongoClient = connected
+        return connected
+      })
+      .catch((err) => {
+        cachedPromise = null
+        globalThis.__mongoClientPromise = null
+        throw err
+      })
     globalThis.__mongoClientPromise = cachedPromise
   }
 
